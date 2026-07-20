@@ -97,7 +97,7 @@ public class DeviceService {
                             log.info("自动开启增氧机: {} (溶解氧={})",
                                     device.getDeviceName(), waterQuality.getDissolvedOxygen());
                         }
-                    } else if (waterQuality.getDissolvedOxygen().doubleValue() > 6.0) {
+                    } else if (waterQuality.getDissolvedOxygen() != null && waterQuality.getDissolvedOxygen().doubleValue() > 6.0) {
                         // 溶解氧高于6mg/L，自动关闭增氧机（节能）
                         if ("running".equals(device.getStatus())) {
                             stopDevice(device.getId(), "Auto");
@@ -166,7 +166,10 @@ public class DeviceService {
         return deviceMapper.updateById(device) > 0;
     }
 
+    @Transactional
     public boolean deleteDevice(Long id) {
+        deviceLogMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<DeviceLog>()
+                .eq("device_id", id));
         return deviceMapper.deleteById(id) > 0;
     }
 

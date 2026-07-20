@@ -29,6 +29,12 @@
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
             <version>3.5.11</version> <!-- 或尝试更新的版本 -->
         </dependency>
+        <!-- MyBatis-Plus JSqlParser: PaginationInnerInterceptor 自 3.5.9 起拆分到独立模块 -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-jsqlparser</artifactId>
+            <version>3.5.11</version>
+        </dependency>
         <!-- MySQL驱动 -->
         <dependency>
             <groupId>com.mysql</groupId>
@@ -74,6 +80,17 @@
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-all</artifactId>
             <version>5.8.18</version>
+        </dependency>
+        <!-- Spring Security Crypto (BCrypt) -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+        <!-- Test: 提供 @SpringBootTest / JUnit 5 / AssertJ / Mockito -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

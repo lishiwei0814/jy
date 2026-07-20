@@ -15,7 +15,8 @@
     "element-plus": "^2.4.0",
     "@element-plus/icons-vue": "^2.1.0",
     "echarts": "^5.4.3",
-    "dayjs": "^1.11.9"
+    "dayjs": "^1.11.9",
+    "qrcode": "^1.5.3"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^4.4.0",

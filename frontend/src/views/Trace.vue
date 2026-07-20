@@ -290,6 +290,7 @@ const searchTrace = async () => {
     // 生成二维码
     nextTick(() => {
       if (qrContainer.value) {
+        qrContainer.value.innerHTML = ''
         QRCode.toCanvas(qrContainer.value, res.data.qrContent, { width: 150 }, (error) => {
           if (error) console.error(error)
         })

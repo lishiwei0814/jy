@@ -128,7 +128,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick, watch } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import * as echarts from 'echarts'
 import { ArrowUp, ArrowDown } from '@element-plus/icons-vue'
 import { getPondComparison, getMonthlyTrend, getROIAnalysis } from '@/api/financial'
@@ -255,16 +255,23 @@ const viewDetail = (pondId) => {
 }
 
 // 窗口自适应
-window.addEventListener('resize', () => {
-  if (trendChart) trendChart.resize()
-  if (pieChart) pieChart.resize()
-})
+const handleResize = () => {
+  trendChart?.resize()
+  pieChart?.resize()
+}
 
 onMounted(() => {
+  window.addEventListener('resize', handleResize)
   loadOverview()
   loadPondComparison()
   loadMonthlyData()
   renderPieChart()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
+  trendChart?.dispose()
+  pieChart?.dispose()
 })
 </script>
 

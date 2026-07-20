@@ -5,6 +5,7 @@ import com.aquaculture.entity.Device;
 import com.aquaculture.entity.DeviceLog;
 import com.aquaculture.service.DeviceService;
 import com.aquaculture.utils.Result;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,7 +14,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/device")
-@CrossOrigin(origins = "*")
 public class DeviceController {
 
     @Autowired
@@ -29,16 +29,20 @@ public class DeviceController {
 
     // 启动设备
     @PostMapping("/{id}/start")
-    public Result<Void> startDevice(@PathVariable Long id, @RequestBody Map<String, String> params) {
-        String operator = params.getOrDefault("operator", "Admin");
+    public Result<Void> startDevice(@PathVariable Long id, @RequestBody Map<String, String> params,
+                                    HttpServletRequest request) {
+        // 操作人身份从JWT获取，防止伪造；TODO 后续可查询用户名
+        String operator = String.valueOf(request.getAttribute("userId"));
         boolean success = deviceService.startDevice(id, operator);
         return success ? Result.success() : Result.error("启动失败，请检查设备状态");
     }
 
     // 停止设备
     @PostMapping("/{id}/stop")
-    public Result<Void> stopDevice(@PathVariable Long id, @RequestBody Map<String, String> params) {
-        String operator = params.getOrDefault("operator", "Admin");
+    public Result<Void> stopDevice(@PathVariable Long id, @RequestBody Map<String, String> params,
+                                   HttpServletRequest request) {
+        // 操作人身份从JWT获取，防止伪造；TODO 后续可查询用户名
+        String operator = String.valueOf(request.getAttribute("userId"));
         boolean success = deviceService.stopDevice(id, operator);
         return success ? Result.success() : Result.error("停止失败");
     }

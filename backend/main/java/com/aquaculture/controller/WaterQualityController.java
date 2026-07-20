@@ -12,7 +12,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/water")
-@CrossOrigin(origins = "*")
 public class WaterQualityController {
 
     @Autowired

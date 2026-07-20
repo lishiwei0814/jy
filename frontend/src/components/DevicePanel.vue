@@ -29,6 +29,7 @@
                 size="small"
                 type="success"
                 circle
+                :loading="controlling"
                 @click="controlDevice(device, 'start')"
                 :disabled="device.status === 'running' || device.status === 'fault'"
             >
@@ -38,6 +39,7 @@
                 size="small"
                 type="danger"
                 circle
+                :loading="controlling"
                 @click="controlDevice(device, 'stop')"
                 :disabled="device.status !== 'running'"
             >
@@ -79,9 +81,12 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   Monitor, Refresh, VideoPlay, VideoPause, Document,
-  Wind, Bowl, Connection, Operation
+  WindPower, Bowl, Connection, Operation
 } from '@element-plus/icons-vue'
+import { useUserStore } from '@/store/user'
 import { getDeviceList, startDevice, stopDevice, getDeviceLogs } from '@/api/device'
+
+const userStore = useUserStore()
 
 const props = defineProps({
   pondId: {
@@ -95,10 +100,11 @@ const deviceLogs = ref([])
 const currentDevice = ref(null)
 const logDialogVisible = ref(false)
 const timer = ref(null)
+const controlling = ref(false)
 
 const getDeviceIcon = (type) => {
   const map = {
-    aerator: Wind,
+    aerator: WindPower,
     feeder: Bowl,
     pump: Connection,
     valve: Operation
@@ -172,17 +178,23 @@ const loadDevices = async () => {
   }
 }
 
-const refreshDevices = () => {
-  loadDevices()
-  ElMessage.success('刷新成功')
+const refreshDevices = async () => {
+  try {
+    await loadDevices()
+    ElMessage.success('刷新成功')
+  } catch (e) {
+    ElMessage.error('刷新失败')
+  }
 }
 
 const controlDevice = async (device, action) => {
+  if (controlling.value) return
+  controlling.value = true
   const actionText = action === 'start' ? '启动' : '停止'
   const api = action === 'start' ? startDevice : stopDevice
 
   try {
-    const res = await api(device.id, { operator: '管理员' })
+    const res = await api(device.id, { operator: userStore.user?.realName || userStore.user?.username || '' })
     if (res.code === 200) {
       ElMessage.success(`${device.deviceName} ${actionText}成功`)
       loadDevices()
@@ -191,6 +203,8 @@ const controlDevice = async (device, action) => {
     }
   } catch (error) {
     ElMessage.error(`${actionText}失败: ${error.message}`)
+  } finally {
+    controlling.value = false
   }
 }
 

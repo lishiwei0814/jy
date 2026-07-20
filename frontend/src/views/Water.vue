@@ -17,11 +17,19 @@
         </div>
       </template>
 
-      <el-row :gutter="20" class="mb-20">
+      <el-row v-if="latestData" :gutter="20" class="mb-20">
         <el-col v-for="item in latestData" :key="item.key" :span="4">
           <el-statistic :title="item.label" :value="item.value" :precision="2">
             <template #suffix>{{ item.unit }}</template>
           </el-statistic>
+        </el-col>
+      </el-row>
+      <el-row v-else :gutter="20" class="mb-20">
+        <el-col v-for="item in statSchema" :key="item.key" :span="4">
+          <div style="text-align:center;">
+            <div style="font-size:28px;font-weight:bold;color:#909399;">--</div>
+            <div style="font-size:14px;color:#909399;margin-top:4px;">{{ item.label }}</div>
+          </div>
         </el-col>
       </el-row>
 
@@ -40,13 +48,14 @@ const chartRef = ref(null)
 const ponds = ref([])
 const selectedPond = ref(null)
 const hours = ref(24)
-const latestData = ref([
-  { key: 'dissolvedOxygen', label: '溶解氧', value: 0, unit: 'mg/L' },
-  { key: 'ph', label: 'pH值', value: 0, unit: '' },
-  { key: 'temperature', label: '水温', value: 0, unit: '°C' },
-  { key: 'ammoniaNitrogen', label: '氨氮', value: 0, unit: 'mg/L' },
-  { key: 'nitrite', label: '亚硝酸盐', value: 0, unit: 'mg/L' }
-])
+const statSchema = [
+  { key: 'dissolvedOxygen', label: '溶解氧', unit: 'mg/L' },
+  { key: 'ph', label: 'pH值', unit: '' },
+  { key: 'temperature', label: '水温', unit: '°C' },
+  { key: 'ammoniaNitrogen', label: '氨氮', unit: 'mg/L' },
+  { key: 'nitrite', label: '亚硝酸盐', unit: 'mg/L' }
+]
+const latestData = ref(statSchema.map(s => ({ ...s, value: 0 })))
 
 let chartInstance = null
 let refreshTimer = null
@@ -68,7 +77,11 @@ const loadData = async () => {
   if (res.code === 200) {
     const data = res.data || []
     renderChart(data)
-    updateLatest(data.at(-1))
+    if (!data || data.length === 0) {
+      latestData.value = null
+      return
+    }
+    updateLatest(data[data.length - 1])
   }
 }
 

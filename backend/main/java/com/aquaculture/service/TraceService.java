@@ -40,9 +40,10 @@ public class TraceService {
         traceBatchMapper.insert(batch);
 
         // 添加初始记录
+        int qty = batch.getInitialQuantity() != null ? batch.getInitialQuantity() : 0;
         addTraceRecord(batch.getBatchCode(), "stock", "投放苗种",
                 String.format("投放%s苗种%d尾，预计收获日期: %s",
-                        batch.getSpecies(), batch.getInitialQuantity(), batch.getHarvestDate()),
+                        batch.getSpecies(), qty, batch.getHarvestDate()),
                 "系统");
 
         log.info("创建追溯批次: {}", batch.getBatchCode());

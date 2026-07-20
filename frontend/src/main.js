@@ -5,7 +5,11 @@ import 'element-plus/dist/index.css'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
 import App from './App.vue'
-import router from './router'
+import pcRouter from './router/index'
+import mobileRouter from './router/mobile'
+
+const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+const router = isMobile ? mobileRouter : pcRouter
 
 const app = createApp(App)
 const pinia = createPinia()

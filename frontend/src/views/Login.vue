@@ -40,8 +40,8 @@ const formRef = ref(null)
 const loading = ref(false)
 
 const form = reactive({
-  username: 'admin',
-  password: '123456'
+  username: '',
+  password: ''
 })
 
 const rules = {
@@ -51,20 +51,21 @@ const rules = {
 
 const handleLogin = async () => {
   if (!formRef.value) return
-
-  await formRef.value.validate(async valid => {
-    if (!valid) return
+  try {
+    await formRef.value.validate()
     loading.value = true
-    try {
-      const success = await userStore.login(form)
-      if (success) {
-        ElMessage.success('登录成功')
-        router.push('/dashboard')
-      }
-    } finally {
-      loading.value = false
+    const ok = await userStore.login(form)
+    if (!ok) {
+      ElMessage.error('用户名或密码错误')
+    } else {
+      ElMessage.success('登录成功')
+      router.push('/dashboard')
     }
-  })
+  } catch (e) {
+    // 校验失败或网络错误，request.js 拦截器已弹错误提示
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 

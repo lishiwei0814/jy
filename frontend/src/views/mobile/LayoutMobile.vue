@@ -51,7 +51,7 @@
 import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
-  Menu, Odometer, House, Water, Bell, Monitor, User
+  Menu, Odometer, House, HotWater, Bell, Monitor, User
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -76,7 +76,7 @@ const currentPath = computed(() => route.path)
 const tabItems = [
   { path: '/mobile/dashboard', label: '总览', icon: Odometer },
   { path: '/mobile/pond', label: '塘口', icon: House },
-  { path: '/mobile/water', label: '水质', icon: Water },
+  { path: '/mobile/water', label: '水质', icon: HotWater },
   { path: '/mobile/alert', label: '预警', icon: Bell },
   { path: '/mobile/device', label: '设备', icon: Monitor }
 ]

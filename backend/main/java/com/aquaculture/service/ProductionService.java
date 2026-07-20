@@ -61,6 +61,7 @@ public class ProductionService {
         BigDecimal totalCost = BigDecimal.ZERO;
 
         for (ProductionRecord record : records) {
+            if (record.getRecordType() == null) continue;
             if (record.getCost() != null) {
                 totalCost = totalCost.add(record.getCost());
             }

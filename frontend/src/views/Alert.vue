@@ -103,12 +103,15 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getPondList } from '@/api/pond'
+import { useUserStore } from '@/store/user'
 import {
   getAlertRecords,
   getPendingCount,
   handleAlert as handleAlertApi,
   resolveAlert as resolveAlertApi
 } from '@/api/alert'
+
+const userStore = useUserStore()
 
 const tableData = ref([])
 const ponds = ref([])
@@ -175,8 +178,8 @@ const submitHandle = async () => {
   submitting.value = true
   try {
     const res = await handleAlertApi(currentAlert.value.id, {
-      handlerId: '1',
-      handlerName: '管理员',
+      handlerId: userStore.user?.id || '',
+      handlerName: userStore.user?.realName || userStore.user?.username || '',
       remark: handleForm.remark
     })
     if (res.code === 200) {
@@ -190,7 +193,11 @@ const submitHandle = async () => {
 }
 
 const submitResolve = async row => {
-  await ElMessageBox.confirm('确认该预警已解决？', '提示', { type: 'warning' })
+  try {
+    await ElMessageBox.confirm('确认该预警已解决？', '提示', { type: 'warning' })
+  } catch {
+    return
+  }
   const res = await resolveAlertApi(row.id)
   if (res.code === 200) {
     ElMessage.success('已解决')

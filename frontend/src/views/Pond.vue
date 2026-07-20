@@ -90,12 +90,16 @@ const openCreate = () => {
 }
 
 const handleEdit = row => {
-  Object.assign(form, row)
+  Object.assign(form, JSON.parse(JSON.stringify(row)))
   dialogVisible.value = true
 }
 
 const handleDelete = async id => {
-  await ElMessageBox.confirm('确认删除该塘口吗？', '提示', { type: 'warning' })
+  try {
+    await ElMessageBox.confirm('确认删除该塘口吗？', '提示', { type: 'warning' })
+  } catch {
+    return
+  }
   const res = await deletePond(id)
   if (res.code === 200) {
     ElMessage.success('删除成功')

@@ -1,6 +1,7 @@
 // FinancialService.java
 package com.aquaculture.service;
 
+import com.aquaculture.entity.Pond;
 import com.aquaculture.entity.TraceBatch;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.*;
 
 @Slf4j
@@ -21,13 +23,12 @@ public class FinancialService {
     @Autowired
     private TraceService traceService;
 
-    /**
-     * 计算单个塘口的投入产出分析
-     */
+    @Autowired
+    private PondService pondService;
+
     public Map<String, Object> getPondProfitAnalysis(Long pondId, LocalDate startDate, LocalDate endDate) {
         Map<String, Object> result = new HashMap<>();
 
-        // 获取生产记录统计
         Map<String, Object> stats = productionService.getStatistics(pondId, startDate, endDate);
 
         BigDecimal totalCost = (BigDecimal) stats.getOrDefault("totalCost", BigDecimal.ZERO);
@@ -35,10 +36,8 @@ public class FinancialService {
         BigDecimal totalMedicine = (BigDecimal) stats.getOrDefault("totalMedicine", BigDecimal.ZERO);
         BigDecimal totalSeed = (BigDecimal) stats.getOrDefault("totalSeed", BigDecimal.ZERO);
 
-        // 估算收入（根据收获记录估算）
         BigDecimal totalRevenue = estimateRevenue(pondId, startDate, endDate);
 
-        // 计算利润
         BigDecimal profit = totalRevenue.subtract(totalCost);
 
         result.put("totalCost", totalCost);
@@ -51,41 +50,40 @@ public class FinancialService {
                 profit.divide(totalCost, 4, RoundingMode.HALF_UP).multiply(new BigDecimal(100)) :
                 BigDecimal.ZERO);
 
-        // 成本构成
         Map<String, BigDecimal> costBreakdown = new HashMap<>();
-        costBreakdown.put("饲料成本", totalFeed.multiply(new BigDecimal("4.5"))); // 估算
-        costBreakdown.put("药品成本", totalMedicine.multiply(new BigDecimal("8")));
-        costBreakdown.put("苗种成本", totalSeed.multiply(new BigDecimal("0.5")));
-        costBreakdown.put("人工成本", new BigDecimal("5000"));
-        costBreakdown.put("水电成本", new BigDecimal("2000"));
+        BigDecimal feedCost = totalFeed.multiply(new BigDecimal("4.5"));
+        BigDecimal medicineCost = totalMedicine.multiply(new BigDecimal("8"));
+        BigDecimal seedCost = totalSeed.multiply(new BigDecimal("0.5"));
+        BigDecimal laborCost = new BigDecimal("5000");
+        BigDecimal utilityCost = new BigDecimal("2000");
+        costBreakdown.put("饲料成本", feedCost);
+        costBreakdown.put("药品成本", medicineCost);
+        costBreakdown.put("苗种成本", seedCost);
+        costBreakdown.put("人工成本", laborCost);
+        costBreakdown.put("水电成本", utilityCost);
         result.put("costBreakdown", costBreakdown);
 
         return result;
     }
 
-    /**
-     * 估算收入
-     */
     private BigDecimal estimateRevenue(Long pondId, LocalDate startDate, LocalDate endDate) {
-        // 从追溯批次中获取收获数据
         List<TraceBatch> batches = traceService.getBatchList("harvested", pondId);
         BigDecimal totalRevenue = BigDecimal.ZERO;
 
         for (TraceBatch batch : batches) {
-            // 简化的收入估算：数量 × 单价
-            if (batch.getCurrentQuantity() != null) {
-                BigDecimal unitPrice = getUnitPrice(batch.getSpecies());
-                BigDecimal revenue = new BigDecimal(batch.getCurrentQuantity())
-                        .multiply(unitPrice);
-                totalRevenue = totalRevenue.add(revenue);
+            if (batch.getCurrentQuantity() != null && batch.getHarvestDate() != null) {
+                if ((startDate == null || !batch.getHarvestDate().isBefore(startDate))
+                        && (endDate == null || !batch.getHarvestDate().isAfter(endDate))) {
+                    BigDecimal unitPrice = getUnitPrice(batch.getSpecies());
+                    BigDecimal revenue = new BigDecimal(batch.getCurrentQuantity())
+                            .multiply(unitPrice);
+                    totalRevenue = totalRevenue.add(revenue);
+                }
             }
         }
         return totalRevenue;
     }
 
-    /**
-     * 获取品种单价（实际应从价格表获取）
-     */
     private BigDecimal getUnitPrice(String species) {
         Map<String, BigDecimal> priceMap = new HashMap<>();
         priceMap.put("南美白对虾", new BigDecimal("28"));
@@ -96,26 +94,19 @@ public class FinancialService {
         return priceMap.getOrDefault(species, new BigDecimal("15"));
     }
 
-    /**
-     * 获取多塘口对比数据
-     */
     public List<Map<String, Object>> getPondComparison(LocalDate startDate, LocalDate endDate) {
-        // 获取所有塘口
-        List<Long> pondIds = Arrays.asList(1L, 2L, 3L); // 实际应从数据库获取
+        List<Pond> ponds = pondService.list();
 
         List<Map<String, Object>> result = new ArrayList<>();
-        for (Long pondId : pondIds) {
-            Map<String, Object> analysis = getPondProfitAnalysis(pondId, startDate, endDate);
-            analysis.put("pondId", pondId);
-            analysis.put("pondName", "塘口" + pondId);
+        for (Pond pond : ponds) {
+            Map<String, Object> analysis = getPondProfitAnalysis(pond.getId(), startDate, endDate);
+            analysis.put("pondId", pond.getId());
+            analysis.put("pondName", pond.getName());
             result.add(analysis);
         }
         return result;
     }
 
-    /**
-     * 获取月度趋势数据
-     */
     public Map<String, Object> getMonthlyTrend(Integer year) {
         if (year == null) {
             year = LocalDate.now().getYear();
@@ -123,20 +114,25 @@ public class FinancialService {
 
         List<Map<String, Object>> monthlyData = new ArrayList<>();
         for (int month = 1; month <= 12; month++) {
-            LocalDate start = LocalDate.of(year, month, 1);
-            LocalDate end = start.plusMonths(1).minusDays(1);
+            YearMonth yearMonth = YearMonth.of(year, month);
+            LocalDate start = yearMonth.atDay(1);
+            LocalDate end = yearMonth.atEndOfMonth();
 
             Map<String, Object> monthData = new HashMap<>();
             monthData.put("month", month + "月");
 
-            // 获取所有塘口的汇总数据
             BigDecimal totalCost = BigDecimal.ZERO;
             BigDecimal totalRevenue = BigDecimal.ZERO;
 
-            // 实际应该从数据库查询该月的数据
-            // 这里使用模拟数据
-            monthData.put("cost", new BigDecimal(10000 + Math.random() * 5000));
-            monthData.put("revenue", new BigDecimal(12000 + Math.random() * 8000));
+            List<Pond> ponds = pondService.list();
+            for (Pond pond : ponds) {
+                Map<String, Object> stats = productionService.getStatistics(pond.getId(), start, end);
+                totalCost = totalCost.add((BigDecimal) stats.getOrDefault("totalCost", BigDecimal.ZERO));
+                totalRevenue = totalRevenue.add(estimateRevenue(pond.getId(), start, end));
+            }
+
+            monthData.put("cost", totalCost);
+            monthData.put("revenue", totalRevenue);
 
             monthlyData.add(monthData);
         }
@@ -147,17 +143,15 @@ public class FinancialService {
         return result;
     }
 
-    /**
-     * 获取ROI分析
-     */
     public Map<String, Object> getROIAnalysis(Long pondId) {
         Map<String, Object> result = new HashMap<>();
 
-        // 总投资
-        BigDecimal totalInvestment = BigDecimal.ZERO;
-        // 总收益
-        BigDecimal totalReturn = BigDecimal.ZERO;
-        // 计算ROI
+        LocalDate startDate = LocalDate.now().minusYears(1);
+        LocalDate endDate = LocalDate.now();
+        Map<String, Object> analysis = getPondProfitAnalysis(pondId, startDate, endDate);
+
+        BigDecimal totalInvestment = (BigDecimal) analysis.getOrDefault("totalCost", BigDecimal.ZERO);
+        BigDecimal totalReturn = (BigDecimal) analysis.getOrDefault("totalRevenue", BigDecimal.ZERO);
         BigDecimal roi = totalInvestment.compareTo(BigDecimal.ZERO) > 0 ?
                 totalReturn.subtract(totalInvestment)
                         .divide(totalInvestment, 4, RoundingMode.HALF_UP)
@@ -167,7 +161,9 @@ public class FinancialService {
         result.put("totalInvestment", totalInvestment);
         result.put("totalReturn", totalReturn);
         result.put("roi", roi);
-        result.put("paybackPeriod", "12个月"); // 投资回收期
+        result.put("paybackPeriod", totalInvestment.compareTo(BigDecimal.ZERO) > 0
+                ? totalInvestment.divide(totalReturn.divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP), 1, RoundingMode.HALF_UP) + "个月"
+                : "12个月");
 
         return result;
     }

@@ -9,7 +9,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/pond")
-@CrossOrigin(origins = "*")
 public class PondController {
 
     @Autowired

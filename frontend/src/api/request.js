@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/store/user'
+import router from '@/router'
 
 const request = axios.create({
   baseURL: '/api',
@@ -18,7 +19,14 @@ request.interceptors.request.use(config => {
 request.interceptors.response.use(response => {
   return response.data
 }, error => {
-  ElMessage.error(error.response?.data?.message || '请求失败')
+  if (error.response?.status === 401) {
+    const userStore = useUserStore()
+    userStore.logout()
+    ElMessage.error('登录已过期，请重新登录')
+    router.push('/login')
+  } else {
+    ElMessage.error(error.response?.data?.message || '请求失败')
+  }
   return Promise.reject(error)
 })
 
